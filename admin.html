@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>Admin | MUNICIPALITY</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="assets/img/logo.png" class="topbar-logo" alt="MUNICIPALITY" data-city-logo>
+      <div>
+        <p class="topbar-title">Admin Panel</p>
+        <span class="topbar-meta" data-user-name></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select class="compact-select" data-lang-select aria-label="Language"><option value="so">SO</option><option value="en">EN</option></select>
+      <button class="btn secondary" data-theme-toggle type="button">Day</button>
+      <button class="btn secondary" data-logout data-i18n="logout">Ka bax</button>
+    </div>
+  </header>
+
+  <main class="app-shell stack">
+    <h1 class="page-title">Maamulka</h1>
+    <nav class="tabs">
+      <button class="tab active" data-tab="users">Users</button>
+      <button class="tab" data-tab="cities">Cities</button>
+      <button class="tab" data-tab="data">Data</button>
+      <button class="tab" data-tab="audit">Audit</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <section class="tab-panel active" id="users">
+      <div class="card stack">
+        <h2>Users</h2>
+        <form id="userForm" class="grid two">
+          <input name="username" placeholder="Username" required>
+          <input name="password" placeholder="Password" required>
+          <input name="name" placeholder="Full name for reports" required>
+          <input name="contact" placeholder="Contact / phone" required>
+          <select name="role" required><option value="collector">collector</option><option value="supervisor">supervisor</option><option value="admin">admin</option></select>
+          <input name="city_code" placeholder="City code" required>
+          <button class="btn" type="submit">Add New User</button>
+          <button class="btn secondary" id="clearUserForm" type="button">Clear</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Username</th><th>Name</th><th>Contact</th><th>Role</th><th>City</th><th>Last login</th><th>Status</th><th>Actions</th></tr></thead><tbody id="userRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="cities">
+      <div class="card stack">
+        <h2>Cities</h2>
+        <form id="cityForm" class="grid two">
+          <input name="city_code" placeholder="City code" required>
+          <input name="city_name" placeholder="City name" required>
+          <select name="active"><option value="true">Active</option><option value="false">Inactive</option></select>
+          <textarea name="logo_base64" placeholder="Paste official city logo base64 here. You can paste raw base64 or a data:image/png;base64,... URL." rows="4"></textarea>
+          <textarea name="districts_json" placeholder='Sub-district to section JSON, example: {"Biyo Kulule":["Suweyto","26ka Juun"]}' rows="5"></textarea>
+          <button class="btn" type="submit">Save City</button>
+          <button class="btn secondary" id="clearCityForm" type="button">Clear</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr><th>Logo</th><th>Code</th><th>Name</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cityRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="audit">
+      <div class="card stack">
+        <h2>Audit Log</h2>
+        <div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Target</th><th>Details</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="data">
+      <div class="card stack">
+        <h2>All Submissions</h2>
+        <button class="btn" id="downloadAll">Download Full Dataset CSV</button>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>City</th><th>Owner</th><th>Engineer</th><th>Date</th><th>Print</th></tr></thead><tbody id="dataRows"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="settings">
+      <div class="card stack">
+        <h2>Settings</h2>
+        <div class="field"><label>Admin Password</label><input id="adminPasswordSetting" type="password" placeholder="Deploy this in Apps Script settings"></div>
+        <div class="field"><label>Auto-sync interval (minutes)</label><input id="syncInterval" type="number" min="1" value="15"></div>
+        <button class="btn" id="saveSettings">Save Settings</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    Auth.requireAuth(["admin"]);
+    App.initChrome("settings");
+    let submissions = [];
+    let usersCache = [];
+    let citiesCache = [];
+
+    App.qsa(".tab").forEach((tab) => tab.addEventListener("click", () => {
+      App.qsa(".tab").forEach((item) => item.classList.remove("active"));
+      App.qsa(".tab-panel").forEach((item) => item.classList.remove("active"));
+      tab.classList.add("active");
+      App.qs(`#${tab.dataset.tab}`).classList.add("active");
+    }));
+
+    async function loadUsers() {
+      const { users = [] } = await API.getUsers();
+      usersCache = users;
+      App.qs("#userRows").innerHTML = users.map((user) => `
+        <tr><td>${user.username}</td><td>${user.name || ""}</td><td>${user.contact || ""}</td><td>${user.role}</td><td>${user.city_code}</td><td>${user.last_login || ""}</td><td>${user.active ? "active" : "inactive"}</td>
+        <td>
+          <button class="btn secondary" data-edit-user="${user.username}">Edit</button>
+          <button class="btn secondary" data-toggle="${user.username}" data-active="${user.active}">${user.active ? "Deactivate" : "Activate"}</button>
+          <button class="btn warning" data-delete-user="${user.username}">Delete</button>
+        </td></tr>`).join("");
+    }
+
+    async function loadCities() {
+      const { cities = [] } = await API.getCities();
+      citiesCache = cities;
+      App.qs("#cityRows").innerHTML = cities.map((city) => `<tr><td><img src="${App.normalizeLogoData(city.logo_base64) || "assets/img/logo.png"}" alt="" style="width:42px;height:42px;object-fit:contain"></td><td>${city.city_code}</td><td>${city.city_name}</td><td>${city.active ? "active" : "inactive"}</td><td><button class="btn secondary" data-edit-city="${city.city_code}">Edit</button><button class="btn warning" data-delete-city="${city.city_code}">Deactivate</button></td></tr>`).join("");
+    }
+
+    async function loadData() {
+      const result = await API.getSubmissions();
+      submissions = result.submissions || [];
+      App.qs("#dataRows").innerHTML = submissions.map((row) => `<tr><td>${row.submission_id}</td><td>${row.city_code}</td><td>${row.owner_name}</td><td>${row.engineer_username}</td><td>${row.survey_date}</td><td><a class="btn secondary" href="print.html?id=${encodeURIComponent(row.submission_id)}">Print</a></td></tr>`).join("");
+    }
+
+    async function loadAudit() {
+      const { audit = [] } = await API.getAudit();
+      App.qs("#auditRows").innerHTML = audit.slice().reverse().map((row) => `<tr><td>${row.at || ""}</td><td>${row.actor || ""}</td><td>${row.event || ""}</td><td>${row.target || ""}</td><td>${row.details || ""}</td></tr>`).join("") || `<tr><td colspan="5">No audit records yet.</td></tr>`;
+    }
+
+    App.qs("#userForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = App.serializeForm(event.currentTarget);
+      data.city_code = App.normalizeCityCode(data.city_code);
+      if (event.currentTarget.dataset.editing) {
+        if (!data.password) delete data.password;
+        await API.updateUser(event.currentTarget.dataset.editing, data);
+      } else {
+        if (!data.password) return App.toast("Password is required for new users.", "error");
+        await API.addUser(data);
+      }
+      delete event.currentTarget.dataset.editing;
+      event.currentTarget.password.required = true;
+      event.currentTarget.reset();
+      loadUsers();
+      loadAudit();
+    });
+
+    App.qs("#userRows").addEventListener("click", async (event) => {
+      const username = event.target.dataset.editUser || event.target.dataset.toggle || event.target.dataset.deleteUser;
+      if (!username) return;
+      if (event.target.dataset.editUser) {
+        const user = usersCache.find((item) => item.username === username);
+        if (user) {
+          App.fillForm(App.qs("#userForm"), { ...user, password: "" });
+          App.qs("#userForm").dataset.editing = username;
+          App.qs("#userForm").password.required = false;
+          App.qs("#userForm").password.placeholder = "Leave blank to keep password";
+        }
+        return;
+      }
+      if (event.target.dataset.deleteUser) {
+        if (!confirm(`Delete user ${username}?`)) return;
+        await API.deleteUser(username);
+      } else {
+        await API.updateUser(username, { active: event.target.dataset.active !== "true" });
+      }
+      loadUsers();
+      loadAudit();
+    });
+
+    App.qs("#cityForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const city = App.serializeForm(event.currentTarget);
+      city.city_code = App.normalizeCityCode(city.city_code);
+      city.active = city.active === "true";
+      try {
+        if (city.districts_json) JSON.parse(city.districts_json);
+      } catch {
+        return App.toast("Sub-district JSON is invalid.", "error");
+      }
+      await API.updateCity(city);
+      event.currentTarget.reset();
+      loadCities();
+      loadAudit();
+    });
+
+    App.qs("#cityRows").addEventListener("click", async (event) => {
+      const code = event.target.dataset.editCity || event.target.dataset.deleteCity;
+      if (!code) return;
+      if (event.target.dataset.editCity) {
+        const city = citiesCache.find((item) => App.normalizeCityCode(item.city_code) === App.normalizeCityCode(code));
+        if (city) {
+          App.fillForm(App.qs("#cityForm"), { ...city, active: String(city.active !== false && String(city.active).toLowerCase() !== "false") });
+        }
+        return;
+      }
+      if (!confirm(`Deactivate municipality ${code}?`)) return;
+      await API.deleteCity(code);
+      loadCities();
+      loadAudit();
+    });
+
+    App.qs("#clearUserForm").addEventListener("click", () => {
+      delete App.qs("#userForm").dataset.editing;
+      App.qs("#userForm").password.required = true;
+      App.qs("#userForm").password.placeholder = "Password";
+      App.qs("#userForm").reset();
+    });
+    App.qs("#clearCityForm").addEventListener("click", () => App.qs("#cityForm").reset());
+
+    App.qs("#downloadAll").addEventListener("click", () => App.download(`municipality_all_${App.today()}.csv`, App.toCSV(submissions), "text/csv;charset=utf-8"));
+    App.qs("#saveSettings").addEventListener("click", () => {
+      localStorage.setItem("municipality_sync_minutes", App.qs("#syncInterval").value);
+      App.toast("Settings saved locally. Update Apps Script properties for production admin password.");
+    });
+
+    loadUsers();
+    loadCities();
+    loadData();
+    loadAudit();
+  </script>
+</body>
+</html>

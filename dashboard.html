@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>Dashboard | MUNICIPALITY</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="assets/img/logo.png" class="topbar-logo" alt="MUNICIPALITY" data-city-logo>
+      <div>
+        <p class="topbar-title" data-city-name>MUNICIPALITY</p>
+        <span class="topbar-meta" data-user-name></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select class="compact-select" data-lang-select aria-label="Language"><option value="so">SO</option><option value="en">EN</option></select>
+      <button class="btn secondary" data-theme-toggle type="button">Day</button>
+      <button class="btn secondary" data-logout data-i18n="logout">Ka bax</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <h1 class="page-title">Dashboard</h1>
+    <section class="grid three" id="summaryCards">
+      <a class="card summary-card" href="submissions.html">Gudbinta maanta<strong id="todayCount">0</strong></a>
+      <a class="card summary-card" href="submissions.html">Bishan<strong id="monthCount">0</strong></a>
+      <a class="card summary-card" href="form.html">Aagga la cabbiray m²<strong id="areaTotal">0</strong></a>
+      <a class="card summary-card" href="form.html">Qabyo qoraal<strong id="draftCount">0</strong></a>
+      <a class="card summary-card" href="submissions.html">Rag / Dumar<strong id="genderCount">0 / 0</strong></a>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Gudbintii u dambaysay</h2>
+      <ul class="list" id="recentList"></ul>
+    </section>
+
+    <section class="grid two" style="margin-top:14px">
+      <div class="card">
+        <h2>Submissions by City</h2>
+        <ul class="list" id="cityBreakdown"></ul>
+      </div>
+      <div class="card">
+        <h2>Gender Breakdown</h2>
+        <ul class="list" id="genderBreakdown"></ul>
+      </div>
+    </section>
+  </main>
+
+  <a class="fab" href="form.html" aria-label="New registration">+</a>
+  <nav class="bottom-nav">
+    <a href="dashboard.html" data-nav="dashboard">Dashboard</a>
+    <a href="form.html" data-nav="new">New</a>
+    <a href="submissions.html" data-nav="submissions">Submissions</a>
+  </nav>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    const session = Auth.requireAuth(["collector", "supervisor", "admin"]);
+    App.initChrome("dashboard");
+
+    function sameDay(date) {
+      return String(date || "").slice(0, 10) === App.today();
+    }
+
+    function sameMonth(date) {
+      return String(date || "").slice(0, 7) === App.today().slice(0, 7);
+    }
+
+    API.getSubmissions().then(({ submissions = [] }) => {
+      App.qs("#todayCount").textContent = submissions.filter((row) => sameDay(row.survey_date || row.created_at)).length;
+      App.qs("#monthCount").textContent = submissions.filter((row) => sameMonth(row.survey_date || row.created_at)).length;
+      App.qs("#areaTotal").textContent = submissions.reduce((sum, row) => sum + App.asNumber(row.area_m2), 0).toFixed(0);
+      App.qs("#draftCount").textContent = localStorage.getItem("municipality_form_draft") ? "1" : "0";
+      const male = submissions.filter((row) => row.owner_gender === "Male" || row.owner_gender === "Lab").length;
+      const female = submissions.filter((row) => row.owner_gender === "Female" || row.owner_gender === "Dhedig").length;
+      App.qs("#genderCount").textContent = `${male} / ${female}`;
+      const byCity = submissions.reduce((acc, row) => {
+        const city = row.city_name || row.city_code || "Unknown";
+        acc[city] = (acc[city] || 0) + 1;
+        return acc;
+      }, {});
+      App.qs("#cityBreakdown").innerHTML = Object.entries(byCity).map(([city, count]) => `<li class="list-item"><strong>${city}</strong><span class="badge">${count}</span></li>`).join("") || `<li class="muted">No city submissions yet.</li>`;
+      App.qs("#genderBreakdown").innerHTML = `
+        <li class="list-item"><strong>Lab / Male</strong><span class="badge">${male}</span></li>
+        <li class="list-item"><strong>Dhedig / Female</strong><span class="badge">${female}</span></li>
+      `;
+      App.qs("#recentList").innerHTML = submissions.slice(-10).reverse().map((row) => `
+        <li class="list-item">
+          <div><strong>${row.owner_name || "-"}</strong><br><span class="muted">${row.survey_date || row.created_at || ""}</span></div>
+          <span class="badge">${row.status || "Submitted"}</span>
+        </li>`).join("") || `<li class="muted">Weli xog lama hayo.</li>`;
+    });
+  </script>
+</body>
+</html>

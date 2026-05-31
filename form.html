@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>New Registration | MUNICIPALITY</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+        <img src="assets/img/logo.png" class="topbar-logo" alt="MUNICIPALITY" data-city-logo>
+      <div>
+        <p class="topbar-title" data-city-name>MUNICIPALITY</p>
+        <span class="topbar-meta" data-user-name></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select class="compact-select" data-lang-select aria-label="Language"><option value="so">SO</option><option value="en">EN</option></select>
+      <button class="btn secondary" data-theme-toggle type="button">Day</button>
+      <button class="btn secondary" data-logout data-i18n="logout">Ka bax</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <h1 class="page-title">Diiwaangelin Cusub</h1>
+    <p class="muted" id="pageLabel"></p>
+    <div class="progress"><span id="progressFill"></span></div>
+
+    <form id="registrationForm" class="card stack" style="margin-top:14px">
+      <section class="form-page active" data-title="Bog 1 — Horudhaca">
+        <div class="field"><label>Magaca injineerka / Engineer name</label><input name="engineer_name" required readonly></div>
+        <div class="field"><label>Taariikhda sahanka / Survey date</label><input name="survey_date" type="date" required></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 2 — Milkiilaha">
+        <div class="field"><label>Magaca milkiilaha / Owner name</label><input name="owner_name" required></div>
+        <div class="field"><label>Telefoonka / Phone</label><input name="owner_phone" inputmode="numeric" pattern="[0-9+ ]+" required></div>
+        <div class="field"><label>Magaca hooyada / Mother's name</label><input name="mother_name" required></div>
+        <div class="field"><label>Jinsiga / Gender</label><select name="owner_gender" required><option value="">Dooro / Select</option><option>Lab</option><option>Dhedig</option></select></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 3 — Tixraaca">
+        <div class="field"><label>Magaca tixraaca / Reference name</label><input name="reference_name" required></div>
+        <div class="field"><label>Jinsiga tixraaca / Reference gender</label><select name="reference_gender" required><option value="">Dooro / Select</option><option>Lab</option><option>Dhedig</option></select></div>
+        <div class="field"><label>Telefoonka tixraaca / Reference phone</label><input name="reference_phone" inputmode="numeric" pattern="[0-9+ ]+" required></div>
+        <div class="field"><label>Xiriirka / Relationship</label><input name="reference_relationship" required></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 4 — Dhulka">
+        <div class="field"><label>Nooca dhulka / Type of land</label><select name="land_type" required><option value="">Dooro / Select</option><option>Guri Dhisan</option><option>Dhul</option><option>Beer</option><option>Dumin</option></select></div>
+        <div class="grid two">
+          <div class="field"><label>Ballac / Width (m)</label><input name="width_m" type="number" min="0" step="0.01" required></div>
+          <div class="field"><label>Dherer / Length (m)</label><input name="length_m" type="number" min="0" step="0.01" required></div>
+        </div>
+        <div class="field"><label>Aag / Area (m²)</label><input name="area_m2" readonly required></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 5 — Kaydastarka">
+        <div class="field"><label>Xaafad-hoosaad / Sub-district</label><select name="sub_district" required id="subDistrict"><option value="">Dooro / Select</option></select></div>
+        <div class="field"><label>Qaybta / Section</label><select name="section" required id="sectionSelect"><option value="">Dooro / Select</option></select></div>
+        <div class="field"><label>Magaca waddada / Street name</label><input name="street_name" required></div>
+        <div class="field"><label>Calaamad u dhow / Nearby landmark</label><input name="nearby_landmark" required></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 6 — Xuduudaha">
+        <div class="grid two">
+          <div class="field"><label>Waqooyi - deris / North neighbor</label><input name="north_neighbor" required></div>
+          <div class="field"><label>Waqooyi - masaafo / North distance (m)</label><input name="north_distance" type="number" step="0.01" required></div>
+          <div class="field"><label>Koonfur - deris / South neighbor</label><input name="south_neighbor" required></div>
+          <div class="field"><label>Koonfur - masaafo / South distance (m)</label><input name="south_distance" type="number" step="0.01" required></div>
+          <div class="field"><label>Bari - deris / East neighbor</label><input name="east_neighbor" required></div>
+          <div class="field"><label>Bari - masaafo / East distance (m)</label><input name="east_distance" type="number" step="0.01" required></div>
+          <div class="field"><label>Galbeed - deris / West neighbor</label><input name="west_neighbor" required></div>
+          <div class="field"><label>Galbeed - masaafo / West distance (m)</label><input name="west_distance" type="number" step="0.01" required></div>
+        </div>
+      </section>
+
+      <section class="form-page" data-title="Bog 7 — Nootaayada">
+        <div class="field"><label>TIX/LR Number</label><input name="tix_lr_number" required></div>
+        <div class="field"><label>Taariikhda bixinta / Issue date</label><input name="issue_date" type="date" required></div>
+        <div class="field"><label>Hay'adda bixisay / Issuing authority</label><input name="issuing_authority" required></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 8 — GIS">
+        <p class="muted">Fur Land Digitizer, soo dejiso KML, kadib ku soo noqo foomka.</p>
+        <a class="btn" id="openDigitizer" href="digitizer.html">Fur Land Digitizer</a>
+        <div class="field"><label>KML Reference</label><input name="kml_reference" id="kmlReference"></div>
+      </section>
+
+      <section class="form-page" data-title="Bog 9 — Sawirada">
+        <div class="field"><label>Sawirka milkiilaha / Owner photo</label><input name="owner_photo" type="file" accept="image/*" capture="user"></div>
+        <div class="field"><label>Sawirka hantida / Property photo</label><input name="property_photo" type="file" accept="image/*" capture="environment"></div>
+      </section>
+
+      <div class="actions">
+        <button class="btn secondary" id="backBtn" type="button">Back</button>
+        <button class="btn secondary" id="draftBtn" type="button">Save Draft</button>
+        <button class="btn" id="nextBtn" type="button">Next</button>
+        <button class="btn" id="submitBtn" type="submit" hidden>Submit</button>
+      </div>
+    </form>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="dashboard.html" data-nav="dashboard">Dashboard</a>
+    <a href="form.html" data-nav="new">New</a>
+    <a href="submissions.html" data-nav="submissions">Submissions</a>
+  </nav>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    const session = Auth.requireAuth(["collector", "supervisor", "admin"]);
+    App.initChrome("new");
+    const form = App.qs("#registrationForm");
+    const pages = App.qsa(".form-page", form);
+    let page = 0;
+    const digitizerButton = App.qs("#openDigitizer");
+    if (session.role === "admin" && digitizerButton) digitizerButton.classList.add("hidden");
+
+    function populateDistricts() {
+      const districts = App.districtsForCity(session.city_code);
+      App.qs("#subDistrict").innerHTML = `<option value="">Dooro / Select</option>${Object.keys(districts).map((name) => `<option>${name}</option>`).join("")}`;
+    }
+    populateDistricts();
+    form.engineer_name.value = session.name || session.username;
+    form.survey_date.value = App.today();
+
+    const editId = new URLSearchParams(location.search).get("id");
+    const draft = JSON.parse(localStorage.getItem("municipality_form_draft") || "null");
+    if (draft) App.fillForm(form, draft);
+    const params = Object.fromEntries(new URLSearchParams(location.search).entries());
+    if (Object.keys(params).length) App.fillForm(form, params);
+    if (editId) {
+      API.getSubmissions().then(({ submissions = [] }) => {
+        const existing = submissions.find((row) => row.submission_id === editId);
+        if (existing) {
+          App.fillForm(form, existing);
+          updateSections();
+          form.section.value = existing.section || "";
+          App.toast(`Editing ${editId}`);
+        }
+      });
+    }
+
+    function updateSections() {
+      const value = form.sub_district.value;
+      const selected = form.section.value || params.section;
+      App.qs("#sectionSelect").innerHTML = `<option value="">Dooro / Select</option>${App.sectionsForCityDistrict(session.city_code, value).map((item) => `<option>${item}</option>`).join("")}`;
+      if (selected) form.section.value = selected;
+    }
+    form.sub_district.addEventListener("change", updateSections);
+    updateSections();
+
+    function updateArea() {
+      form.area_m2.value = (App.asNumber(form.width_m.value) * App.asNumber(form.length_m.value)).toFixed(2);
+    }
+    form.width_m.addEventListener("input", updateArea);
+    form.length_m.addEventListener("input", updateArea);
+    updateArea();
+
+    function showPage(index) {
+      page = Math.max(0, Math.min(index, pages.length - 1));
+      pages.forEach((item, i) => item.classList.toggle("active", i === page));
+      App.qs("#pageLabel").textContent = pages[page].dataset.title;
+      App.qs("#progressFill").style.width = `${((page + 1) / pages.length) * 100}%`;
+      App.qs("#backBtn").disabled = page === 0;
+      App.qs("#nextBtn").hidden = page === pages.length - 1;
+      App.qs("#submitBtn").hidden = page !== pages.length - 1;
+    }
+
+    function validatePage() {
+      const fields = App.qsa("input,select,textarea", pages[page]);
+      const invalid = fields.find((field) => !field.checkValidity());
+      if (invalid) {
+        invalid.reportValidity();
+        const fieldWrap = invalid.closest(".field");
+        const labelElement = fieldWrap && fieldWrap.querySelector("label");
+        const label = labelElement && labelElement.textContent || invalid.name || "field";
+        App.toast(`${App.t("required")} ${label}`, "error");
+        return false;
+      }
+      return true;
+    }
+
+    App.qs("#nextBtn").addEventListener("click", () => { if (validatePage()) showPage(page + 1); });
+    App.qs("#backBtn").addEventListener("click", () => showPage(page - 1));
+    App.qs("#draftBtn").addEventListener("click", () => {
+      localStorage.setItem("municipality_form_draft", JSON.stringify(App.serializeForm(form)));
+      App.toast(App.t("savedDraft"));
+    });
+
+    App.qs("#openDigitizer").addEventListener("click", (event) => {
+      event.preventDefault();
+      localStorage.setItem("municipality_form_draft", JSON.stringify(App.serializeForm(form)));
+      const data = App.serializeForm(form);
+      data.city_code = session.city_code;
+      data.engineer_name = session.name || session.username;
+      location.href = `digitizer.html?${new URLSearchParams(data).toString()}`;
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!validatePage()) return;
+      const submission = {
+        ...App.serializeForm(form),
+        submission_id: editId || App.submissionId(session.city_code),
+        city_code: session.city_code,
+        city_name: session.city_name,
+        engineer_username: session.username,
+        status: "Submitted",
+        created_at: new Date().toISOString()
+      };
+      const result = editId ? await API.updateSubmission(submission) : await API.submit(submission);
+      localStorage.removeItem("municipality_form_draft");
+      App.toast(result.offline ? App.t("offlineSaved") : `${App.t("submitted")} ID: ${result.submission_id}`);
+      setTimeout(() => { location.href = "submissions.html"; }, 1200);
+    });
+    showPage(0);
+  </script>
+</body>
+</html>

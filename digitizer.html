@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>Land Digitizer | MUNICIPALITY</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <main class="map-layout">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="assets/img/logo.png" class="topbar-logo" alt="MUNICIPALITY" data-city-logo>
+        <div>
+          <p class="topbar-title">Land Digitizer</p>
+          <span class="topbar-meta">Tap map to place polygon points</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select class="compact-select" data-lang-select aria-label="Language"><option value="so">SO</option><option value="en">EN</option></select>
+        <button class="btn secondary" data-theme-toggle type="button">Day</button>
+        <a class="btn secondary" href="form.html">Back</a>
+      </div>
+    </header>
+
+    <div id="map" aria-label="Satellite land digitizer map"></div>
+
+    <aside class="map-panel stack">
+      <section class="grid two" id="digitizerInfo"></section>
+      <section class="grid three">
+        <div class="card"><span class="muted">Points</span><strong id="pointCount">0</strong></div>
+        <div class="card"><span class="muted">Area</span><strong id="liveArea">0 m²</strong></div>
+        <div class="card"><span class="muted">Perimeter</span><strong id="livePerimeter">0 m</strong></div>
+      </section>
+      <div class="map-tools">
+        <button class="btn" id="gpsBtn">GPS</button>
+        <button class="btn secondary" id="undoBtn">Undo</button>
+        <button class="btn warning" id="clearBtn">Clear</button>
+        <button class="btn secondary" id="coordsBtn">Coordinates</button>
+        <button class="btn" id="kmlBtn">Export KML</button>
+        <button class="btn secondary" id="backToFormBtn">Back to Form</button>
+      </div>
+      <pre class="coords" id="coordsList">No points yet.</pre>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/map.js"></script>
+  <script>
+    Auth.requireAuth(["collector", "supervisor"]);
+    App.initChrome("new");
+    LandMap.init();
+  </script>
+</body>
+</html>

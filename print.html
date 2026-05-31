@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FOOMKA CADAYNTA LAHAANSHAHA HANTIDA MA-GUURTADA AH</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="print-page">
+  <div class="no-print" style="padding:12px;text-align:center">
+    <button class="btn" onclick="window.print()">Print PDF</button>
+    <button class="btn secondary" id="refSettingsBtn" type="button">⚙ Ref Number</button>
+    <a class="btn secondary" href="submissions.html">Back</a>
+  </div>
+
+  <div class="modal no-print" id="refSettingsModal">
+    <form class="modal-panel stack" id="refSettingsForm">
+      <h2>Reference Number Settings</h2>
+      <p class="muted">Set the current certificate number. Example: 321 prints as 00321, then the next new certificate becomes 00322.</p>
+      <div class="field">
+        <label>Certificate reference number</label>
+        <input id="referenceNumberInput" name="reference_number" type="number" min="1" required>
+      </div>
+      <div class="actions">
+        <button class="btn secondary" type="button" id="closeRefSettings">Cancel</button>
+        <button class="btn" type="submit">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <main class="print-sheet certificate-sheet">
+    <header class="certificate-top">
+      <div class="certificate-gov" id="leftGov"></div>
+      <img src="assets/img/logo.png" class="certificate-logo" id="cityLogo" alt="Municipality logo">
+      <div class="certificate-gov" id="rightGov"></div>
+    </header>
+
+    <h1 class="certificate-main-title">FOOMKA CADAYNTA LAHAANSHAHA<br>HANTIDA MA-GUURTADA AH</h1>
+
+    <div class="certificate-ref-row">
+      <strong id="refText">Ref :</strong>
+      <strong id="dateText"></strong>
+    </div>
+
+    <h2 class="certificate-purpose">UJEEDDO: CADDEYN LAHAANSHO</h2>
+
+    <section class="certificate-body">
+      <p>Anigoo ah injineer <span class="cert-fill cert-long" id="engineerName"></span>, waxaan halkan ku caddeynayaa in</p>
+      <p>uu leeyahay / Leedahay <span class="cert-fill cert-long" id="ownerName"></span> cabirkiisu dhan yahay</p>
+      <p><span class="cert-fill cert-small" id="widthValue"></span> x <span class="cert-fill cert-small" id="lengthValue"></span> mitir, kuna yaalla degmada <span id="cityInline"></span>, tuulada <span class="cert-fill cert-long" id="villageValue"></span> xaafadda, <span class="cert-fill cert-medium" id="districtValue"></span></p>
+      <p>soonaha <span class="cert-fill cert-extra" id="sectionValue"></span></p>
+    </section>
+
+    <section class="certificate-block">
+      <h3>XUDUUDAHA DHULKA UU LEEYAHAY:</h3>
+      <div class="cert-two-col" id="boundaryGrid"></div>
+    </section>
+
+    <section class="certificate-block">
+      <h3>WADOOYINKA LA HUBIYAY:</h3>
+      <div class="cert-two-col" id="roadGrid"></div>
+    </section>
+
+    <section class="certificate-block">
+      <h3>NOOCA DHISMAHA:</h3>
+      <div class="cert-land-types" id="landTypeGrid"></div>
+    </section>
+
+    <section class="certificate-block">
+      <h3>XAQIIJIN:</h3>
+      <p class="cert-confirmation">Dhulka ama guriga kor ku xusan Wuxuu Ku Yeeshay milkiyadda ama Waraaqda Lr <span class="cert-fill cert-medium" id="lrValue"></span> kuna taariikheysan <span class="cert-fill cert-medium" id="issueDateValue"></span> Kana soo baxay <span class="cert-fill cert-long" id="authorityValue"></span>. Dukumeentigan lahaanshaha wuxuu ku lifaaqan yahay cadeyntaan.</p>
+      <p class="certificate-nb">N.B. Dhulka ama guriga waa la waafajiyay shuruudaha cabbirka dhulka ama guryaha ee u degsan Dawladda Hoose ee Degmada <span id="cityNote"></span>.</p>
+    </section>
+
+    <section class="certificate-block">
+      <h3>SAXIIXAHA RASMIGA AH:</h3>
+      <div class="cert-signatures">
+        <div><span class="signature-rule"></span><span>Saxiixa Injineerka:</span></div>
+        <div><span class="signature-rule"></span><span>Saxiixa Agaasimaha Waaxda:</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    Auth.requireAuth(["collector", "supervisor", "admin"]);
+    const id = new URLSearchParams(location.search).get("id");
+    let currentRefKey = "preview";
+    let currentCityCode = "BOS";
+    let currentRow = {};
+
+    function emptyLine() {
+      return "......................................................................";
+    }
+
+    function text(row, key) {
+      return row[key] || "";
+    }
+
+    function setFill(id, value, minWidth, maxWidth) {
+      const element = document.getElementById(id);
+      const displayValue = value || "";
+      const width = Math.min(maxWidth, Math.max(minWidth, displayValue.length * 2.2 + 12));
+      element.textContent = displayValue;
+      element.style.minWidth = `${width}mm`;
+    }
+
+    function refNumber(row, cityCode) {
+      const year = String(row.survey_date || new Date().getFullYear()).slice(0, 4);
+      return `Ref : ${App.cityRefPrefix(cityCode)} - XWHG - ${serialForSubmission(row).padStart(5, "0")} - ${year}`;
+    }
+
+    function serialForSubmission(row) {
+      const key = row.submission_id || "preview";
+      const mapKey = "municipality_ref_serials";
+      const nextKey = "municipality_ref_next";
+      const serials = JSON.parse(localStorage.getItem(mapKey) || "{}");
+      if (!serials[key]) {
+        const next = Number(localStorage.getItem(nextKey) || "1");
+        serials[key] = String(next);
+        localStorage.setItem(mapKey, JSON.stringify(serials));
+        localStorage.setItem(nextKey, String(next + 1));
+      }
+      return String(serials[key]);
+    }
+
+    function sideLine(label, value) {
+      return `<p><strong>${label}:</strong> <span>${value || emptyLine()}</span></p>`;
+    }
+
+    function landType(label, row) {
+      const mark = String(row.land_type || "").toLowerCase() === label.toLowerCase() ? "✓" : "";
+      return `<p><strong>${label}:</strong> <span class="cert-check">${mark}</span></p>`;
+    }
+
+    document.getElementById("refSettingsBtn").addEventListener("click", () => {
+      document.getElementById("referenceNumberInput").value = serialForSubmission(currentRow);
+      document.getElementById("refSettingsModal").classList.add("open");
+    });
+    document.getElementById("closeRefSettings").addEventListener("click", () => document.getElementById("refSettingsModal").classList.remove("open"));
+    document.getElementById("refSettingsForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const serials = JSON.parse(localStorage.getItem("municipality_ref_serials") || "{}");
+      const value = Math.max(1, Number(document.getElementById("referenceNumberInput").value || 1));
+      serials[currentRefKey] = String(value);
+      localStorage.setItem("municipality_ref_serials", JSON.stringify(serials));
+      localStorage.setItem("municipality_ref_next", String(value + 1));
+      document.getElementById("refText").textContent = refNumber(currentRow, currentCityCode);
+      document.getElementById("refSettingsModal").classList.remove("open");
+    });
+
+    API.getSubmissions().then(({ submissions = [] }) => {
+      const row = submissions.find((item) => item.submission_id === id) || submissions[0] || {};
+      const session = Auth.getSession();
+      const cityCode = App.normalizeCityCode(row.city_code || (session && session.city_code));
+      currentRow = row;
+      currentRefKey = row.submission_id || "preview";
+      currentCityCode = cityCode;
+      const cityEnglish = App.cityName(cityCode, "en").toUpperCase();
+      const citySomali = App.cityName(cityCode, "so").toUpperCase();
+      const citySomaliTitle = App.cityName(cityCode, "so");
+
+      document.getElementById("leftGov").innerHTML = `DAWLADDA PUNTLAND Ee SOOMAALIYA<br>DAWLADDA HOOSE EE DEGMADA ${citySomali}`;
+      document.getElementById("rightGov").innerHTML = `PUNTLAND STATE OF SOMALIA<br>${cityEnglish} LOCAL GOVERNMENT`;
+      document.getElementById("cityLogo").src = App.logoForCity(cityCode);
+      document.getElementById("refText").textContent = refNumber(row, cityCode);
+      document.getElementById("dateText").textContent = row.survey_date || App.today();
+      document.getElementById("engineerName").textContent = text(row, "engineer_name");
+      document.getElementById("ownerName").textContent = text(row, "owner_name");
+      document.getElementById("widthValue").textContent = text(row, "width_m");
+      document.getElementById("lengthValue").textContent = text(row, "length_m");
+      document.getElementById("cityInline").textContent = App.cityName(cityCode, "en");
+      document.getElementById("villageValue").textContent = text(row, "village") || text(row, "nearby_landmark");
+      document.getElementById("districtValue").textContent = text(row, "sub_district");
+      document.getElementById("sectionValue").textContent = text(row, "section");
+      setFill("lrValue", text(row, "tix_lr_number"), 22, 45);
+      setFill("issueDateValue", text(row, "issue_date"), 26, 48);
+      setFill("authorityValue", text(row, "issuing_authority"), 24, 62);
+      document.getElementById("cityNote").textContent = citySomaliTitle;
+
+      document.getElementById("boundaryGrid").innerHTML = [
+        sideLine("Bari", row.east_neighbor),
+        sideLine("Waqooyi", row.north_neighbor),
+        sideLine("Galbeed", row.west_neighbor),
+        sideLine("Koonfur", row.south_neighbor)
+      ].join("");
+
+      document.getElementById("roadGrid").innerHTML = [
+        sideLine("Bari", row.east_road || row.east_neighbor),
+        sideLine("Waqooyi", row.north_road || row.north_neighbor),
+        sideLine("Galbeed", row.west_road || row.west_neighbor),
+        sideLine("Koonfur", row.south_road || row.south_neighbor)
+      ].join("");
+
+      document.getElementById("landTypeGrid").innerHTML = [
+        landType("Guri Dhisan", row),
+        landType("Dhul", row),
+        landType("Beer", row),
+        landType("Dumin", row)
+      ].join("");
+    });
+  </script>
+</body>
+</html>

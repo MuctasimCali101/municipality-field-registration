@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1628">
+  <title>Submissions | MUNICIPALITY</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="assets/img/logo.png" class="topbar-logo" alt="MUNICIPALITY" data-city-logo>
+      <div>
+        <p class="topbar-title" data-city-name>MUNICIPALITY</p>
+        <span class="topbar-meta" data-user-name></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select class="compact-select" data-lang-select aria-label="Language"><option value="so">SO</option><option value="en">EN</option></select>
+      <button class="btn secondary" data-theme-toggle type="button">Day</button>
+      <button class="btn secondary" data-logout data-i18n="logout">Ka bax</button>
+    </div>
+  </header>
+
+  <main class="app-shell stack">
+    <div class="actions">
+      <h1 class="page-title">Liiska Gudbinta</h1>
+      <div>
+        <a class="btn" href="form.html">New Form</a>
+      </div>
+    </div>
+    <section class="card grid two">
+      <div class="field"><label>Raadi</label><input id="search" placeholder="Owner, ID, engineer"></div>
+      <div class="field"><label>Xaafad-hoosaad</label><input id="filterDistrict"></div>
+      <div class="field"><label>Qaybta</label><input id="filterSection"></div>
+      <div class="field"><label>Injineer</label><input id="filterEngineer"></div>
+      <div class="field"><label>Laga bilaabo</label><input id="dateFrom" type="date"></div>
+      <div class="field"><label>Ilaa</label><input id="dateTo" type="date"></div>
+      <button class="btn" id="exportBtn" type="button">Download CSV</button>
+    </section>
+
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Owner</th><th>Sub-District</th><th>Area m²</th><th>Date</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <div class="actions">
+      <button class="btn secondary" id="prevPage">Previous</button>
+      <span class="badge" id="pageInfo">1</span>
+      <button class="btn secondary" id="nextPage">Next</button>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="dashboard.html" data-nav="dashboard">Dashboard</a>
+    <a href="form.html" data-nav="new">New</a>
+    <a href="submissions.html" data-nav="submissions">Submissions</a>
+  </nav>
+
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script>
+    Auth.requireAuth(["collector", "supervisor", "admin"]);
+    App.initChrome("submissions");
+    let allRows = [];
+    let currentPage = 1;
+    const pageSize = 20;
+
+    function filteredRows() {
+      const term = App.qs("#search").value.toLowerCase();
+      const district = App.qs("#filterDistrict").value.toLowerCase();
+      const section = App.qs("#filterSection").value.toLowerCase();
+      const engineer = App.qs("#filterEngineer").value.toLowerCase();
+      const from = App.qs("#dateFrom").value;
+      const to = App.qs("#dateTo").value;
+      return allRows.filter((row) => {
+        const haystack = `${row.submission_id} ${row.owner_name} ${row.engineer_username}`.toLowerCase();
+        const date = String(row.survey_date || row.created_at || "").slice(0, 10);
+        return (!term || haystack.includes(term))
+          && (!district || String(row.sub_district || "").toLowerCase().includes(district))
+          && (!section || String(row.section || "").toLowerCase().includes(section))
+          && (!engineer || String(row.engineer_username || "").toLowerCase().includes(engineer))
+          && (!from || date >= from)
+          && (!to || date <= to);
+      });
+    }
+
+    function render() {
+      const rows = filteredRows();
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      currentPage = Math.min(currentPage, totalPages);
+      const visible = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+      App.qs("#rows").innerHTML = visible.map((row) => `
+        <tr>
+          <td>${row.submission_id || ""}</td>
+          <td>${row.owner_name || ""}</td>
+          <td>${row.sub_district || ""}</td>
+          <td>${row.area_m2 || ""}</td>
+          <td>${row.survey_date || ""}</td>
+          <td><span class="badge">${row.status || "Submitted"}</span></td>
+          <td>
+            <a class="btn secondary" href="form.html?id=${encodeURIComponent(row.submission_id)}">Edit</a>
+            <a class="btn secondary" href="print.html?id=${encodeURIComponent(row.submission_id)}">Print PDF</a>
+            <button class="btn secondary" data-kml="${row.kml_reference || ""}">Download KML</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="7">Xog lama helin.</td></tr>`;
+      App.qs("#pageInfo").textContent = `${currentPage} / ${totalPages}`;
+      App.qs("#prevPage").disabled = currentPage === 1;
+      App.qs("#nextPage").disabled = currentPage === totalPages;
+    }
+
+    App.qsa("input").forEach((input) => input.addEventListener("input", () => { currentPage = 1; render(); }));
+    App.qs("#prevPage").addEventListener("click", () => { currentPage -= 1; render(); });
+    App.qs("#nextPage").addEventListener("click", () => { currentPage += 1; render(); });
+    App.qs("#exportBtn").addEventListener("click", () => App.download(`municipality_submissions_${App.today()}.csv`, App.toCSV(filteredRows()), "text/csv;charset=utf-8"));
+    App.qs("#rows").addEventListener("click", (event) => {
+      if (event.target.matches("[data-kml]")) {
+        const name = event.target.dataset.kml;
+        App.toast(name ? `KML reference: ${name}` : "No KML reference saved.", name ? "info" : "error");
+      }
+    });
+
+    API.getSubmissions().then(({ submissions = [] }) => {
+      allRows = submissions.reverse();
+      render();
+    });
+  </script>
+</body>
+</html>
